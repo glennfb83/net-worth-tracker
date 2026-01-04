@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>Net Worth Tracker</title>
+
+  <style>
+    /* ---------- THEME VARIABLES ---------- */
+    :root {
+      --bg: #f8fafc;
+      --text: #0f172a;
+      --card: #e5e7eb;
+      --primary: #2563eb;
+      --secondary: #64748b;
+      --danger: #dc2626;
+      --input: #ffffff;
+      --border: #cbd5f5;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0f172a;
+      --text: #f8fafc;
+      --card: #1e293b;
+      --primary: #3b82f6;
+      --secondary: #475569;
+      --danger: #ef4444;
+      --input: #020617;
+      --border: #334155;
+    }
+
+    /* ---------- GLOBAL ---------- */
+    body {
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      max-width: 600px;
+      margin: auto;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    /* ---------- INPUTS / BUTTONS ---------- */
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin: 6px 0;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 1em;
+    }
+
+    input::file-selector-button {
+      background: var(--secondary);
+      color: white;
+      border: none;
+      padding: 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button {
+      background: var(--primary);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      border: none;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    /* ---------- ACCOUNTS ---------- */
+    .account {
+      background: var(--card);
+      padding: 10px;
+      border-radius: 6px;
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .total {
+      font-size: 1.3em;
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    .secondary {
+      background: var(--secondary);
+    }
+
+    .danger {
+      background: var(--danger);
+      width: auto;
+      padding: 6px 10px;
+    }
+
+    /* ---------- TOGGLE ---------- */
+    .toggle {
+      margin-bottom: 10px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+  </style>
+</head>
+
+<body>
+
+  <button class="toggle" onclick="toggleTheme()">Toggle Dark / Light</button>
+
+  <h1>Net Worth Tracker</h1>
+
+  <input id="nameInput" placeholder="Account name">
+  <input id="balanceInput" type="number" placeholder="Balance">
+  <button onclick="addAccount()">Add Account</button>
+
+  <div id="accounts"></div>
+
+  <div class="total" id="total"></div>
+
+  <button class="secondary" onclick="exportData()">Export Backup</button>
+  <input type="file" onchange="importData(event)">
+
+  <script>
+    let accounts = [];
+
+    /* ---------- THEME ---------- */
+    const root = document.documentElement;
+    const savedTheme = localStorage.getItem("theme");
+
+    if (savedTheme) {
+      root.setAttribute("data-theme", savedTheme);
+    } else if (window.matchMedia("(prefers-color-scheme: light)").matches) {
+      root.setAttribute("data-theme", "light");
+    }
+
+    function toggleTheme() {
+      const current = root.getAttribute("data-theme");
+      const next = current === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      localStorage.setItem("theme", next);
+    }
+
+    /* ---------- DATA ---------- */
+    const saved = localStorage.getItem("networthData");
+    if (saved) {
+      accounts = JSON.parse(saved);
+      render();
+    }
+
+    function save() {
+      localStorage.setItem("networthData", JSON.stringify(accounts));
+    }
+
+    function addAccount() {
+      const name = nameInput.value.trim();
+      const balance = Number(balanceInput.value);
+
+      if (!name) return alert("Enter a name");
+
+      accounts.push({ name, balance });
+      nameInput.value = "";
+      balanceInput.value = "";
+
+      save();
+      render();
+    }
+
+    function removeAccount(index) {
+      accounts.splice(index, 1);
+      save();
+      render();
+    }
+
+    function render() {
+      accountsDiv.innerHTML = "";
+      let total = 0;
+
+      accounts.forEach((acc, i) => {
+        total += acc.balance;
+
+        const div = document.createElement("div");
+        div.className = "account";
+        div.innerHTML = `
+          <span>${acc.name}: $${acc.balance.toLocaleString()}</span>
+          <button class="danger" onclick="removeAccount(${i})">X</button>
+        `;
+        accountsDiv.appendChild(div);
+      });
+
+      totalDiv.textContent = `Total Net Worth: $${total.toLocaleString()}`;
+    }
+
+    /* ---------- BACKUP ---------- */
+    function exportData() {
+      const blob = new Blob(
+        [JSON.stringify(accounts)],
+        { type: "application/json" }
+      );
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "networth-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        accounts = JSON.parse(reader.result);
+        save();
+        render();
+      };
+      reader.readAsText(file);
+    }
+
+    const accountsDiv = document.getElementById("accounts");
+    const totalDiv = document.getElementById("total");
+    const nameInput = document.getElementById("nameInput");
+    const balanceInput = document.getElementById("balanceInput");
+  </script>
+
+</body>
+</html>
